@@ -4,6 +4,7 @@ import json
 import logging
 import mimetypes
 import re
+import socket
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -65,7 +66,27 @@ def dias(bd):
     return sorted(r | {hoje}, reverse=True)
 
 
+def ocupada(porta):
+    """Há outro programa nesta porta? "localhost" pode ser IPv4 ou IPv6, por isso vê os dois."""
+    for endereco in ("127.0.0.1", "::1"):
+        try:
+            with socket.create_connection((endereco, porta), timeout=0.5):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def porta_livre(porta):
+    for p in range(porta, min(porta + 50, 65536)):
+        if not ocupada(p):
+            return p
+        log.info("A porta %d já está a ser usada por outro programa", p)
+    raise SystemExit("Nenhuma porta livre. Escolhe outra com --porta.")
+
+
 def servir(recolha, porta):
+    porta = porta_livre(porta)
     cache = {}
 
     class Pedido(BaseHTTPRequestHandler):
@@ -129,5 +150,5 @@ def servir(recolha, porta):
             self.enviar(json.dumps(r, ensure_ascii=False, separators=(",", ":")).encode(), "application/json")
 
     s = ThreadingHTTPServer(("127.0.0.1", porta), Pedido)
-    log.info("Abre http://localhost:%d", porta)
+    log.info("Abre http://127.0.0.1:%d", porta)
     s.serve_forever()

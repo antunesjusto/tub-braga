@@ -14,7 +14,8 @@ python3 -m venv .venv
 
 No Windows, os comandos são `.venv\Scripts\pip` e `.venv\Scripts\python`.
 
-Abre <http://localhost:8000>. **Só fica registado o tempo em que o programa está a correr.** Para teres
+Abre o endereço que o programa escreve, normalmente <http://127.0.0.1:8020>. Se essa porta estiver ocupada,
+usa a seguinte. **Só fica registado o tempo em que o programa está a correr.** Para teres
 24 horas completas, deixa-o ligado (e o computador sem suspender) da meia-noite à meia-noite.
 
 - `python -m tub recolher`: só grava, sem página (bom para um servidor ou Raspberry Pi).

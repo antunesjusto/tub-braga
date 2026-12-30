@@ -13,7 +13,7 @@ def main():
     p.add_argument("ficheiros", nargs="*", help="gravações a juntar")
     p.add_argument("--ate", type=float, help="recolher: pára neste instante (segundos Unix)")
     p.add_argument("--minutos", type=float, help="recolher: pára ao fim destes minutos")
-    p.add_argument("--porta", type=int, default=8000)
+    p.add_argument("--porta", type=int, default=8020)
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     if a.modo == "juntar":

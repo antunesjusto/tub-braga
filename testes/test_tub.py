@@ -1,3 +1,4 @@
+import socket
 import sqlite3
 import tempfile
 import unittest
@@ -6,7 +7,7 @@ from pathlib import Path
 
 from google.transit import gtfs_realtime_pb2
 
-from tub import analise, recolha
+from tub import analise, recolha, servidor
 from tub.horario import Horario, inicio_servico
 
 DIA = "20261230"
@@ -86,6 +87,12 @@ class Testes(unittest.TestCase):
                 bd = sqlite3.connect(destino)
                 self.assertEqual(bd.execute("SELECT hora FROM passagens").fetchall(), [(t + 130,)])
                 bd.close()
+
+    def test_salta_porta_ocupada(self):
+        with socket.create_server(("127.0.0.1", 0)) as s:
+            porta = s.getsockname()[1]
+            self.assertTrue(servidor.ocupada(porta))
+            self.assertGreater(servidor.porta_livre(porta), porta)
 
     def test_a_espera_da_partida_nao_e_adiantado(self):
         self.gravar(BASE + 35000, [(1, BASE + 35010)])
