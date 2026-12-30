@@ -52,9 +52,11 @@ duração real e prevista, gráfico hora × paragem de cada viagem e troços ond
 | Dados | Endereço |
 |---|---|
 | Horário oficial (GTFS) | `https://tub.pt/developer/gtfs/feed/tub.zip` |
-| Posições e previsões (GTFS-Realtime) | `https://mobibus-gateway.fleetaware.pt/gtfs-rt/feed/` |
+| Posições em directo (GTFS-Realtime) | `https://mobibus-gateway.fleetaware.pt/gtfs-rt/feed/vehicle_positions.pb` |
+| Previsões de chegada (GTFS-Realtime) | `https://mobibus-gateway.fleetaware.pt/gtfs-rt/feed/trip_updates.pb` |
 
-São feeds públicos, sem chave. A recolha faz um pedido por minuto a cada um, ou dois com o mapa
+São feeds públicos, sem chave. Os `.pb` são ficheiros binários para programas: no browser só fazem um download, e o
+endereço da pasta, sem o nome do ficheiro, dá erro. A recolha faz um pedido por minuto a cada um, ou dois com o mapa
 aberto; não baixes o intervalo, porque é um serviço partilhado e os TUB pediram moderação. O antigo `getbuses` de tub.pt não serve: as posições pararam em maio de 2023.
 
 ## Como se calculam os tempos
