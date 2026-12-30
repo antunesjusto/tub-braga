@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autocarros de Braga</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Autocarros de Braga</h1>
+  <nav>
+    <button data-vista="mapa" aria-pressed="true">Mapa</button>
+    <button data-vista="analise" aria-pressed="false">Análise</button>
+  </nav>
+  <label class="dia">Dia <select id="dia"></select></label>
+  <p id="estado" role="status"></p>
+</header>
+
+<main id="vista-mapa">
+  <aside>
+    <input id="procurar" type="search" placeholder="Procurar linha ou destino" aria-label="Procurar linha ou destino">
+    <ul id="linhas"></ul>
+  </aside>
+  <div id="mapa"></div>
+  <div id="legenda">
+    <span><i class="adiantado"></i>Adiantado (mais de 1 min)</span>
+    <span><i class="pontual"></i>À tabela</span>
+    <span><i class="atrasado"></i>Atrasado (mais de 5 min)</span>
+    <span><i class="sem"></i>Sem previsão</span>
+  </div>
+  <footer>
+    <button id="tocar" aria-label="Reproduzir o dia">Reproduzir</button>
+    <output id="relogio">--:--</output>
+    <div id="fita">
+      <svg id="fita-grafico" aria-hidden="true"></svg>
+      <input id="cursor" type="range" min="0" max="1440" step="1" value="0" aria-label="Hora do dia">
+    </div>
+    <button id="directo">Directo</button>
+  </footer>
+</main>
+
+<main id="vista-analise" hidden>
+  <div id="conteudo"></div>
+</main>
+
+<div id="dica" hidden></div>
+<script src="leaflet/leaflet.js"></script>
+<script src="comum.js"></script>
+<script src="mapa.js"></script>
+<script src="analise.js"></script>
+</body>
+</html>

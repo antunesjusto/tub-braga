@@ -1,0 +1,76 @@
+name: Gravar um dia
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: gravar
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      fim: ${{ steps.fim.outputs.fim }}
+    steps:
+      - id: fim
+        name: Calcular o fim do primeiro dia completo
+        run: |
+          export TZ=Europe/Lisbon
+          if [ "$(date +%-H)" -lt 1 ]; then dia=tomorrow; else dia="2 days"; fi
+          echo "fim=$(date -d "$(date -d "$dia" +%F) 00:00" +%s)" >> "$GITHUB_OUTPUT"
+
+  gravar:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    strategy:
+      max-parallel: 1       # uma parte de cada vez
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - name: Ver se ainda falta gravar
+        id: falta
+        run: |
+          if [ "$(date +%s)" -lt "${{ needs.preparar.outputs.fim }}" ]; then echo "sim=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v7
+        if: steps.falta.outputs.sim
+      - uses: actions/setup-python@v7
+        if: steps.falta.outputs.sim
+        with:
+          python-version: "3.13"
+          cache: pip
+      - if: steps.falta.outputs.sim
+        run: pip install -r requirements.txt
+      - if: steps.falta.outputs.sim
+        run: python -m tub recolher --minutos 300 --ate ${{ needs.preparar.outputs.fim }}
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.falta.outputs.sim
+        with:
+          name: parte-${{ matrix.parte }}
+          path: dados/tub.sqlite*
+          if-no-files-found: warn
+
+  juntar:
+    needs: gravar
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: parte-*
+          path: partes
+      - run: python -m tub juntar partes/*/tub.sqlite
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gravacao-completa
+          path: dados/tub.sqlite
