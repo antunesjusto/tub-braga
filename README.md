@@ -39,6 +39,11 @@ gratuito inclui 2000 por mês.
 o percurso e as paragens; clica num autocarro para ver destino, próxima paragem e o rasto. A barra de baixo
 percorre as 24 horas do dia.
 
+Com o mapa aberto, as posições são pedidas de 30 em 30 segundos. Entre sinais, cada autocarro avança pelo seu
+percurso à velocidade do último GPS (até 30 km/h), por isso o que vês é uma estimativa, corrigida a cada sinal.
+No teste feito, a 30 segundos do último sinal o erro mediano foi de cerca de 50 metros. Autocarros sem percurso
+no horário oficial só mexem quando chega um sinal.
+
 **Análise**: autocarros em circulação por hora (registados e previstos), pontualidade por hora e por linha,
 duração real e prevista, gráfico hora × paragem de cada viagem e troços onde se perde mais tempo.
 
@@ -49,8 +54,8 @@ duração real e prevista, gráfico hora × paragem de cada viagem e troços ond
 | Horário oficial (GTFS) | `https://tub.pt/developer/gtfs/feed/tub.zip` |
 | Posições e previsões (GTFS-Realtime) | `https://mobibus-gateway.fleetaware.pt/gtfs-rt/feed/` |
 
-São feeds públicos, sem chave. A recolha faz um pedido por minuto a cada um; não baixes o intervalo, porque é
-um serviço partilhado. O antigo `getbuses` de tub.pt não serve: as posições pararam em maio de 2023.
+São feeds públicos, sem chave. A recolha faz um pedido por minuto a cada um, ou dois com o mapa
+aberto; não baixes o intervalo, porque é um serviço partilhado e os TUB pediram moderação. O antigo `getbuses` de tub.pt não serve: as posições pararam em maio de 2023.
 
 ## Como se calculam os tempos
 

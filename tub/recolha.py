@@ -6,8 +6,9 @@ import time
 
 from google.transit import gtfs_realtime_pb2
 
-from .config import BD, INTERVALO_S, URL_RT
+from .config import BD, INTERVALO_MAPA_S, INTERVALO_S, URL_RT
 from .horario import Horario, atualizar_zip, ir_buscar
+from .percurso import Percursos
 
 log = logging.getLogger("tub")
 
@@ -86,15 +87,43 @@ class Recolha:
         self.horario = Horario()
         self.parar = threading.Event()
 
+        self.percursos = Percursos(self.horario)
+        self.avancos = (None, {})  # (ts, {veículo: posição prevista nos próximos segundos})
+        self.mapa_visto = 0
+
+    def estimar(self, posicoes):
+        avancos = {}
+        for e in posicoes.entity:
+            v = e.vehicle
+            a = self.percursos.avanco(v.trip.trip_id, v.position.latitude, v.position.longitude,
+                                      v.current_stop_sequence, v.position.speed)
+            if a:
+                avancos[v.vehicle.id] = {"t0": v.timestamp or posicoes.header.timestamp, "pontos": a}
+        self.avancos = (posicoes.header.timestamp, avancos)
+
     def uma_vez(self, bd):
         try:
-            n = guardar(bd, self.horario, ler_feed("vehicle_positions"), ler_feed("trip_updates"))
+            posicoes, previsoes = ler_feed("vehicle_positions"), ler_feed("trip_updates")
+            n = guardar(bd, self.horario, posicoes, previsoes)
             log.info("%d autocarros", n)
         except Exception as erro:  # a recolha tem de sobreviver a falhas de rede
             bd.rollback()
             log.warning("recolha falhou: %s", erro)
             bd.execute("INSERT OR REPLACE INTO recolhas VALUES(?,NULL,?)", (int(time.time()), str(erro)))
             bd.commit()
+            return
+        try:
+            self.estimar(posicoes)
+        except Exception:  # a estimativa é só para o mapa; a gravação já está feita
+            log.exception("estimativa falhou")
+
+    def esperar(self, inicio, ate=None):
+        """Espera pela próxima recolha; mais curta se alguém abrir o mapa entretanto."""
+        while not self.parar.wait(1):
+            agora = time.time()
+            intervalo = INTERVALO_MAPA_S if agora - self.mapa_visto < 20 else INTERVALO_S
+            if agora - inicio >= intervalo or (ate and agora >= ate):
+                return
 
     def correr(self, ate=None):
         """Grava até ser interrompido ou até ao instante `ate`."""
@@ -107,10 +136,10 @@ class Recolha:
             try:
                 if atualizar_zip():
                     self.horario = Horario()
+                    self.percursos = Percursos(self.horario)
             except Exception as erro:
                 log.warning("horário não recarregado: %s", erro)
-            espera = max(1, INTERVALO_S - (time.time() - inicio))
-            self.parar.wait(min(espera, max(0, ate - time.time())) if ate else espera)
+            self.esperar(inicio, ate)
         bd.close()
 
 
@@ -126,6 +155,6 @@ def juntar(ficheiros, destino=BD):
             bd.execute(f"INSERT OR REPLACE INTO main.{t} SELECT * FROM parte.{t} p {onde}")
         bd.commit()
         bd.execute("DETACH parte")
-    n = bd.execute("SELECT count(*) FROM recolhas WHERE autocarros IS NOT NULL").fetchone()[0]
+    n = bd.execute("SELECT count(DISTINCT ts/60) FROM recolhas WHERE autocarros IS NOT NULL").fetchone()[0]
     bd.close()
     return n

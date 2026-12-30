@@ -9,6 +9,7 @@ from google.transit import gtfs_realtime_pb2
 
 from tub import analise, recolha, servidor
 from tub.horario import Horario, inicio_servico
+from tub.percurso import HORIZONTE_S, Percursos
 
 DIA = "20261230"
 BASE = inicio_servico(DIA)
@@ -87,6 +88,27 @@ class Testes(unittest.TestCase):
                 bd = sqlite3.connect(destino)
                 self.assertEqual(bd.execute("SELECT hora FROM passagens").fetchall(), [(t + 130,)])
                 bd.close()
+
+    def test_avanco_segue_o_percurso(self):
+        self.h.formas = {"f": [(41.55, -8.42), (41.55, -8.41), (41.56, -8.41)]}  # leste, depois norte
+        self.h.paragens = {"A": ("A", 41.55, -8.42), "B": ("B", 41.55, -8.41), "C": ("C", 41.56, -8.41)}
+        self.h.viagens["2_1"]["shape_id"] = "f"
+        p = Percursos(self.h)
+        a = p.avanco("2_1", 41.5501, -8.4102, 2, 5)
+        self.assertEqual(a[0], [0.0, 41.55, -8.4102])
+        self.assertEqual(a[1][1:], [41.55, -8.41])                     # passa na esquina
+        self.assertAlmostEqual(a[-1][0], HORIZONTE_S, delta=1)
+        self.assertGreater(a[-1][1], 41.55)
+        self.assertEqual(len(p.avanco("2_1", 41.55, -8.415, 2, 0)), 1)  # parado
+        self.assertLessEqual(p.avanco("2_1", 41.5599, -8.41, 3, 8)[-1][1], 41.56)  # não passa do fim
+        self.assertIsNone(p.avanco("2_1", 41.60, -8.41, 2, 5))          # fora do percurso
+        self.assertIsNone(p.avanco("outra", 41.55, -8.41, 2, 5))
+
+    def test_minutos_nao_contam_a_dobrar(self):
+        t = BASE + 36000
+        self.gravar(t, [(1, t + 60)])
+        self.gravar(t + 30, [(1, t + 60)])
+        self.assertEqual(analise.dia_completo(self.bd, self.h, DIA)["minutos"], 1)
 
     def test_salta_porta_ocupada(self):
         with socket.create_server(("127.0.0.1", 0)) as s:

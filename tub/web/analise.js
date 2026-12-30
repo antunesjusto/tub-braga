@@ -156,6 +156,16 @@ $("#dia").onchange = e => { App.dia = e.target.value; Mapa.carregarDia(); if (An
     App.linhas = Object.fromEntries(App.rede.linhas.map(l => [l.id, l]));
     Mapa.desenharRede(); Mapa.listarLinhas();
     await iniciar();
-    setInterval(() => Mapa.actualizar().catch(() => { $("#estado").textContent = "Sem ligação ao programa. Confirma que está a correr."; }), 15000);
+    let ocupado = false;
+    const vigiar = async () => {
+      if (ocupado || document.hidden || Analise.visivel()) return;
+      ocupado = true;
+      try { await Mapa.actualizar(); }
+      catch { $("#estado").textContent = "Sem ligação ao programa. Confirma que está a correr."; }
+      finally { ocupado = false; }
+    };
+    vigiar();
+    document.addEventListener("visibilitychange", vigiar);
+    setInterval(vigiar, 3000);
   } catch (e) { $("#estado").textContent = `Não foi possível carregar (${e.message}).`; }
 })();

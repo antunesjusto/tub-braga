@@ -84,10 +84,12 @@ def dia_completo(bd, horario, dia):
                 previstos[k // 6] += 1
     previstos = [round(x / 6, 1) for x in previstos]
 
-    recolhidos = defaultdict(list)
+    recolhidos, minutos = defaultdict(list), defaultdict(set)
     for ts, n in bd.execute("SELECT ts, autocarros FROM recolhas WHERE ts>=? AND ts<? AND autocarros IS NOT NULL",
                             (ini, fim)):
-        recolhidos[datetime.fromtimestamp(ts, LISBOA).hour].append(n)
+        h = datetime.fromtimestamp(ts, LISBOA).hour
+        recolhidos[h].append(n)
+        minutos[h].add(ts // 60)
 
     obs = passagens_do_dia(bd, dia)
     atrasos_hora, atrasos_linha, tempos_linha = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -109,7 +111,7 @@ def dia_completo(bd, horario, dia):
 
     horas = [{"hora": h, "previstos": previstos[h],
               "reais": round(sum(recolhidos[h]) / len(recolhidos[h]), 1) if recolhidos[h] else None,
-              "minutos": len(recolhidos[h]),
+              "minutos": len(minutos[h]),
               "pontualidade": resumo_pontualidade(atrasos_hora[h])} for h in range(24)]
     linhas = []
     for l in sorted(set(por_linha) | set(vistas), key=lambda x: ordem_linha(horario, x)):
@@ -121,7 +123,7 @@ def dia_completo(bd, horario, dia):
                                    "prevista": median(x[1] for x in t)} if t else None})
     nome = lambda p: horario.paragens.get(p, (p,))[0]
     lentos = sorted(((sum(x) / len(x), len(x), a, b) for (a, b), x in trocos.items() if len(x) >= 3), reverse=True)
-    return {"dia": dia, "inicio": ini, "fim": fim, "minutos": sum(len(x) for x in recolhidos.values()),
+    return {"dia": dia, "inicio": ini, "fim": fim, "minutos": sum(len(x) for x in minutos.values()),
             "horas": horas, "linhas": linhas,
             "total": resumo_pontualidade([x for v in atrasos_linha.values() for x in v]),
             "viagens_previstas": len(viagens), "viagens_vistas": sum(vistas.values()),

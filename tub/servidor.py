@@ -5,6 +5,7 @@ import logging
 import mimetypes
 import re
 import socket
+import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,15 +35,16 @@ def rede(h):
     return {"linhas": linhas, "paragens": h.paragens}
 
 
-def agora(bd, h):
+def agora(bd, h, avancos):
     ts = bd.execute("SELECT max(ts) FROM posicoes").fetchone()[0]
     autocarros = []
+    frente = avancos[1] if avancos[0] == ts else {}
     for v, viagem, linha, lat, lon, seq, par, atraso in bd.execute(
             "SELECT veiculo, viagem, linha, lat, lon, seq, paragem, atraso FROM posicoes WHERE ts=?", (ts,)):
         autocarros.append({"v": v, "viagem": viagem, "linha": linha, "lat": lat, "lon": lon, "atraso": atraso,
                            "destino": h.viagens.get(viagem, {}).get("trip_headsign", ""),
-                           "paragem": par})
-    return {"ts": ts, "autocarros": autocarros}
+                           "paragem": par, "avanco": frente.get(v)})
+    return {"ts": ts, "relogio": time.time(), "autocarros": autocarros}
 
 
 def movimento(bd, h, dia):
@@ -134,7 +136,8 @@ def servir(recolha, porta):
             bd = abrir_bd()
             try:
                 if nome == "agora":
-                    r = agora(bd, h)
+                    recolha.mapa_visto = time.time()
+                    r = agora(bd, h, recolha.avancos)
                 elif nome == "dias":
                     r = dias(bd)
                 elif nome == "movimento":

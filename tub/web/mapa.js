@@ -8,6 +8,8 @@ const Mapa = (() => {
   const camadaRede = L.layerGroup().addTo(mapa), camadaLinha = L.layerGroup().addTo(mapa);
   const rasto = L.polyline([], {color: "#f2a600", weight: 5, opacity: .9, interactive: false}).addTo(mapa);
   const marcas = new Map();
+  let avancos = new Map(), acerto = 0;     // previsões do último sinal; diferença entre relógios
+  const saltos = new Map();                // correcções a desfazer suavemente
   let mov = {quadros: [], destinos: {}}, instante = 0, directo = true, tocar = false, linha = null, escolhido = null;
 
   // ---- dados
@@ -23,18 +25,68 @@ const Mapa = (() => {
   async function actualizar() {
     if (App.dia !== App.hoje) return;
     const a = await pedir("agora");
+    acerto = a.relogio - Date.now() / 1000;
     if (!a.ts || App.dia !== App.hoje) return;
     if (a.ts >= mov.fim) return iniciar();      // passou a meia-noite
     if (a.ts < mov.inicio) return;
     const ultimo = mov.quadros.at(-1)?.[0] ?? 0;
+    if (a.ts > ultimo || !avancos.size) {
+      const antes = new Map([...marcas].map(([v, m]) => [v, m.getLatLng()]));
+      avancos = new Map(a.autocarros.filter(b => b.avanco).map(b => [b.v, {...b.avanco, viagem: b.viagem}]));
+      if (directo) for (const b of a.autocarros) {
+        const m = antes.get(b.v), p = estimada(b.v, b.viagem) ?? [b.lat, b.lon];
+        if (m && mapa.distance(m, p) < 800) saltos.set(b.v, {d: [m.lat - p[0], m.lng - p[1]], t: performance.now()});
+      }
+    }
     if (a.ts > ultimo) {
       for (const b of a.autocarros) mov.destinos[b.viagem] = b.destino;
       mov.quadros.push([a.ts, a.autocarros.map(b => [b.v, b.linha, b.lat, b.lon, b.atraso, b.viagem, b.paragem])]);
       desenharFita();
     }
-    if (directo) { instante = a.ts; pintar(); }
+    if (directo && instante !== a.ts) { instante = a.ts; pintar(); }
   }
   const irDirecto = () => { directo = true; tocar = false; instante = mov.quadros.at(-1)?.[0] ?? Date.now() / 1000; pintar(); };
+
+  // Onde deve ir agora o autocarro, segundo a previsão feita no último sinal.
+  function estimada(v, viagem) {
+    const a = avancos.get(v);
+    if (!a || a.viagem !== viagem) return null;
+    const t = Date.now() / 1000 + acerto - a.t0, p = a.pontos;
+    if (t <= 0) return p[0].slice(1);
+    let i = 1;
+    while (i < p.length && p[i][0] < t) i++;
+    if (i >= p.length) return p.at(-1).slice(1);
+    const f = (t - p[i - 1][0]) / ((p[i][0] - p[i - 1][0]) || 1);
+    return [1, 2].map(k => p[i - 1][k] + f * (p[i][k] - p[i - 1][k]));
+  }
+  function posicaoViva(b) {
+    const p = estimada(b[0], b[5]) ?? [b[2], b[3]], s = saltos.get(b[0]);
+    if (!s) return p;
+    const f = 1 - (performance.now() - s.t) / 2000;
+    if (f <= 0) { saltos.delete(b[0]); return p; }
+    const k = f * f * (3 - 2 * f);
+    return [p[0] + s.d[0] * k, p[1] + s.d[1] * k];
+  }
+  // Move só as marcas; o resto da página é redesenhado quando chega um sinal novo.
+  let ultimoPasso = 0;
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)");
+  function animar(t) {
+    requestAnimationFrame(animar);
+    if (!directo || App.dia !== App.hoje || $("#vista-mapa").hidden || mapa._animatingZoom) return;
+    if (t - ultimoPasso < (calmo.matches ? 5000 : 100)) return;
+    ultimoPasso = t;
+    for (const b of mov.quadros.at(-1)?.[1] ?? []) marcas.get(b[0])?.setLatLng(posicaoViva(b));
+    escreverEstado();
+  }
+  function escreverEstado() {
+    const q = directo ? mov.quadros.at(-1) : mov.quadros[indice(instante)], idade = Math.round(Date.now() / 1000 + acerto - (q?.[0] ?? 0));
+    const texto = !q || (!directo && instante - q[0] > 300) ? `Sem registo às ${hora(instante)}`
+      : !directo ? `${q[1].length} autocarros às ${hora(instante)}`
+      : idade > 300 ? `A recolha parou. Última posição às ${hora(q[0])}`
+      : `${q[1].length} autocarros, sinal de há ${idade} s`;
+    if ($("#estado").textContent !== texto) $("#estado").textContent = texto;
+  }
+  requestAnimationFrame(animar);
 
   // Último quadro com hora <= t
   function indice(t) {
@@ -73,7 +125,7 @@ const Mapa = (() => {
         m.on("popupclose", () => { if (escolhido === b[0]) { escolhido = null; pintar(); } });
         marcas.set(b[0], m);
       }
-      m.setLatLng([b[2], b[3]]);
+      m.setLatLng(directo ? posicaoViva(b) : [b[2], b[3]]);
       if (m._classe !== classe + nome) {
         m._classe = classe + nome;
         m.setIcon(L.divIcon({className: classe, html: esc(nome), iconSize: [14 + 9 * nome.length, 24]}));
@@ -104,10 +156,7 @@ const Mapa = (() => {
     $("#directo").setAttribute("aria-pressed", directo);
     $("#directo").hidden = App.dia !== App.hoje;
     $("#tocar").textContent = tocar ? "Parar" : "Reproduzir";
-    $("#estado").textContent = todos ? `${todos.length} autocarros em circulação às ${hora(instante)}`
-      : `Sem registo às ${hora(instante)}`;
-    if (directo && todos && Date.now() / 1000 - instante > 300)
-      $("#estado").textContent = `A recolha parou. Última posição às ${hora(instante)}`;
+    escreverEstado();
   }
 
   const xFita = t => (t - mov.inicio) / (mov.fim - mov.inicio) * $("#fita").clientWidth;
