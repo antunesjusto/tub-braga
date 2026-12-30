@@ -2,6 +2,10 @@ name: Gravar um dia
 
 on:
   workflow_dispatch:
+    inputs:
+      minutos:
+        description: Gravar só estes minutos, para testar (vazio = um dia completo)
+        type: number
 
 permissions:
   contents: read
@@ -17,7 +21,13 @@ jobs:
     steps:
       - id: fim
         name: Calcular o fim do primeiro dia completo
+        env:
+          MINUTOS: ${{ inputs.minutos }}
         run: |
+          if [ "${MINUTOS:-0}" -gt 0 ]; then
+            echo "fim=$(( $(date +%s) + MINUTOS * 60 ))" >> "$GITHUB_OUTPUT"
+            exit
+          fi
           export TZ=Europe/Lisbon
           if [ "$(date +%-H)" -lt 1 ]; then dia=tomorrow; else dia="2 days"; fi
           echo "fim=$(date -d "$(date -d "$dia" +%F) 00:00" +%s)" >> "$GITHUB_OUTPUT"
