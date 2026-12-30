@@ -7,7 +7,7 @@ from pathlib import Path
 
 from google.transit import gtfs_realtime_pb2
 
-from tub import analise, recolha, servidor
+from tub import analise, ligacoes, recolha, servidor
 from tub.horario import Horario, inicio_servico
 from tub.percurso import HORIZONTE_S, Percursos
 
@@ -48,6 +48,7 @@ def feeds(ts, previsoes, lat=41.55):
 class Testes(unittest.TestCase):
     def setUp(self):
         self.h, self.bd = horario(), sqlite3.connect(":memory:")
+        self.addCleanup(self.bd.close)
         self.bd.executescript(recolha.ESQUEMA)
 
     def gravar(self, ts, previsoes, **k):
@@ -131,6 +132,44 @@ class Testes(unittest.TestCase):
     def test_limites_na_mudanca_de_hora(self):
         horas = lambda d: (lambda i, f: (f - i) / 3600)(*analise.limites(d))
         self.assertEqual((horas("20260329"), horas(DIA), horas("20261025")), (23, 24, 25))
+
+    def rede_ab(self):
+        """Linha 1: A-B-C, de hora a hora; linha 2: C-D, 5 min depois de a 1 chegar a C."""
+        h = self.h
+        h.paragens = {p: (p, 41.50 + 0.02 * i, -8.42) for i, p in enumerate("ABCD")}
+        h.viagens, h.passagens = {}, {}
+        for k in range(6, 21):
+            for linha, plano in (("1", {1: ("A", k * 3600), 2: ("B", k * 3600 + 300), 3: ("C", k * 3600 + 600)}),
+                                 ("2", {1: ("C", k * 3600 + 900), 2: ("D", k * 3600 + 1200)})):
+                v = f"{linha}_{k}"
+                h.viagens[v] = {"trip_id": v, "route_id": linha, "service_id": "1"}
+                h.passagens[v] = plano
+        return ligacoes.Rede(h, DIA)
+
+    def test_ligacao_directa_e_com_transbordo(self):
+        r = self.rede_ab()
+        a, c, d = r.paragens["A"], r.paragens["C"], r.paragens["D"]
+        directas = r.viagens(a, c)
+        self.assertEqual(len(directas), 15)
+        self.assertEqual([e["linha"] for e in directas[0]["etapas"]], ["1"])
+        v = r.viagens(a, d)[0]
+        self.assertEqual((v["sai"], v["chega"]), (6 * 3600, 6 * 3600 + 1200))
+        self.assertEqual([(e["linha"], e["de"], e["para"]) for e in v["etapas"]], [("1", "A", "C"), ("2", "C", "D")])
+        self.assertEqual(r.viagens(d, a), [])                 # não há autocarros no sentido inverso
+        self.assertEqual(r.viagens((41.7, -8.2), a), [])      # longe de tudo
+
+    def test_veredicto(self):
+        r = self.rede_ab()
+        a, b, c = (r.paragens[p] for p in "ABC")
+        x = ligacoes.avaliar(r.viagens(a, c), ligacoes.metros(a, c))
+        self.assertEqual((x["nivel"], x["notas"]), ("dificil", [0, 2, 0, 0]))  # só de hora a hora
+        self.assertEqual(ligacoes.avaliar([], 5000)["nivel"], "sem")
+        self.assertEqual(ligacoes.avaliar(r.viagens(a, b), 500)["nivel"], "a_pe")
+
+    def test_feriados(self):
+        for d in ("20270101", "20270326", "20270328", "20270527", "20270624", "20261225"):
+            self.assertTrue(ligacoes.feriado(d), d)
+        self.assertFalse(ligacoes.feriado("20261230"))
 
 
 if __name__ == "__main__":

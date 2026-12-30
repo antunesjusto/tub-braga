@@ -11,8 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import analise
+from . import analise, ligacoes
 from .config import LISBOA
+from .horario import inicio_servico
 from .recolha import abrir_bd
 
 log = logging.getLogger("tub")
@@ -87,6 +88,20 @@ def porta_livre(porta):
     raise SystemExit("Nenhuma porta livre. Escolhe outra com --porta.")
 
 
+def ponto(texto):
+    lat, lon = (float(x) for x in (texto or "").split(","))
+    if not (41.3 < lat < 41.8 and -8.7 < lon < -8.1):
+        raise ValueError("fora da zona de Braga")
+    return lat, lon
+
+
+def ligacao(rede_dia, dia, de, para):
+    viagens = rede_dia.viagens(de, para)
+    r = ligacoes.avaliar(viagens, ligacoes.metros(de, para))
+    return {**r, "dia": dia, "base": inicio_servico(dia), "feriado": ligacoes.feriado(dia), "viagens": viagens,
+            "sem_paragem": [n for n, p in (("partida", de), ("destino", para)) if not rede_dia.perto(p)]}
+
+
 def servir(recolha, porta):
     porta = porta_livre(porta)
     cache = {}
@@ -133,6 +148,20 @@ def servir(recolha, porta):
                 if cache.get("h") is not h:
                     cache.update(h=h, rede=json.dumps(rede(h), ensure_ascii=False).encode())
                 return self.enviar(cache["rede"], "application/json")
+            if nome == "ligacao":
+                try:
+                    de, para = ponto(q.get("de")), ponto(q.get("para"))
+                    datetime.strptime(dia, "%Y%m%d")
+                except ValueError:
+                    return self.enviar(b'{"erro":"pontos ou dia invalidos"}', "application/json", 400)
+                guardada = cache.get("dia")  # lido uma só vez: há pedidos em paralelo
+                if not guardada or guardada[:2] != (h, dia):
+                    guardada = cache["dia"] = (h, dia, ligacoes.Rede(h, dia))
+                r = ligacao(guardada[2], dia, de, para)
+                return self.enviar(json.dumps(r, ensure_ascii=False).encode(), "application/json")
+            if nome == "traco":
+                r = recolha.percursos.traco(q.get("viagem", ""), int(q["a"]), int(q["b"]))
+                return self.enviar(json.dumps(r).encode(), "application/json")
             bd = abrir_bd()
             try:
                 if nome == "agora":

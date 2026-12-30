@@ -27,6 +27,29 @@ aside{background:var(--papel);display:flex;flex-direction:column;min-height:0;bo
 #linhas button[aria-pressed=true]{background:#d5e6f1}
 #linhas b{font-size:17px;font-weight:800;text-align:right}
 #linhas em{font-style:normal;color:var(--tinta-2);font-variant-numeric:tabular-nums}
+#painel-linhas{display:flex;flex-direction:column;min-height:0;flex:1}
+#vista-mapa.viagem{grid-template-columns:360px minmax(0,1fr)}
+#vista-mapa.viagem #legenda,#vista-mapa.viagem footer{display:none}
+#painel-viagem{padding:14px;overflow:auto;flex:1}
+#painel-viagem>label{font-weight:700;font-size:14px;display:block;margin-top:8px}
+#v-ajuda{margin:0;font-size:14px;color:var(--tinta-2)}
+.campo{display:flex;gap:8px;align-items:center;margin-top:3px}
+.campo input{border:1px solid var(--tinta-2);border-radius:6px;padding:7px 9px;background:#fff;min-width:0;width:100%}
+.campo label{flex:1;font-size:14px;font-weight:700;margin-top:8px}
+.campo button{border:0;background:none;color:var(--azulejo);font-weight:700;font-size:14px;white-space:nowrap;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+#v-resultado{margin-top:16px}
+#v-resultado h2{font-size:21px;font-weight:800;margin:0 0 4px;line-height:1.2}
+#v-resultado h3{font-size:16px;font-weight:800;margin:18px 0 4px}
+#v-resultado p{margin:4px 0;font-size:14px}
+.veredicto{border-left:8px solid var(--sem);padding:2px 0 2px 12px}
+.veredicto.facil{border-color:#0aac23}.veredicto.razoavel{border-color:#fbb315}.veredicto.dificil,.veredicto.sem{border-color:#dc3c3d}
+#v-resultado dl{display:grid;grid-template-columns:auto 1fr auto;gap:3px 12px;font-size:14px;margin:10px 0 0}
+#v-resultado dt{color:var(--tinta-2)}#v-resultado dd{margin:0;font-weight:700}#v-resultado dd.nota{font-weight:400;color:var(--tinta-2)}
+.opcao{display:block;width:100%;text-align:left;border:1px solid var(--risco);background:#fff;border-radius:6px;padding:9px 11px;margin-top:8px;font-size:14px;line-height:1.35}
+.opcao[aria-pressed=true]{border-color:var(--azulejo);box-shadow:inset 0 0 0 1px var(--azulejo);background:#eef5f9}
+.opcao b{font-size:17px}.opcao span{display:block;margin-top:4px}
+.opcao .n{display:inline-block;background:var(--azulejo);color:#fff;border-radius:10px;padding:2px 8px 0;font-weight:800;font-size:13px;margin:0 4px 0 0}
+.ponto{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f2a600;color:var(--tinta);font-weight:800;border:2px solid #fff;box-shadow:0 1px 4px #10293b88;padding-top:2px}
 #mapa{background:#dfe8ec;z-index:0}
 .leaflet-container{font:inherit}
 .leaflet-tile-pane{filter:saturate(.35) brightness(1.05)}
@@ -86,6 +109,7 @@ details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--tinta-2
 @media(max-width:760px){
   header{padding:8px 12px;gap:6px 12px}h1{font-size:18px}#estado{margin:0;font-size:13px;width:100%}
   #vista-mapa{grid-template:148px minmax(0,1fr) auto/minmax(0,1fr)}
+  #vista-mapa.viagem{grid-template:46vh minmax(0,1fr) auto/minmax(0,1fr)}
   aside{border:0}#procurar{margin:8px}
   #legenda{top:156px;right:8px;font-size:11px;padding:6px 8px}
   footer{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}#fita{order:9;flex-basis:100%}

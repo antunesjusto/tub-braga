@@ -44,6 +44,20 @@ percurso à velocidade do último GPS (até 30 km/h), por isso o que vês é uma
 No teste feito, a 30 segundos do último sinal o erro mediano foi de cerca de 50 metros. Autocarros sem percurso
 no horário oficial só mexem quando chega um sinal.
 
+**Ir de A a B**: marca dois pontos no mapa (ou escreve paragens) e vê se a viagem é fácil de autocarro, as próximas
+opções e quantas há em cada hora. Usa o horário oficial, com até 2 transbordos e 800 m a pé até à paragem, em
+linha recta. O veredicto olha para o habitual entre as 7h e as 20h:
+
+| | Bom | Aceitável | Mau |
+|---|---|---|---|
+| Transbordos | 0 | 1 | 2 |
+| Boas viagens de | 20 em 20 min | 45 em 45 min | mais espaçadas |
+| A pé, no total | 10 min | 18 min | mais |
+| Duração | 35 min | 60 min | mais |
+
+"Fácil" admite um critério aceitável; "difícil" tem pelo menos um mau. O tempo a pé é estimado, sem contar com
+subidas. Os feriados não estão actualizados no horário dos TUB.
+
 **Análise**: autocarros em circulação por hora (registados e previstos), pontualidade por hora e por linha,
 duração real e prevista, gráfico hora × paragem de cada viagem e troços onde se perde mais tempo.
 

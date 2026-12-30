@@ -10,7 +10,7 @@ const Mapa = (() => {
   const marcas = new Map();
   let avancos = new Map(), acerto = 0;     // previsões do último sinal; diferença entre relógios
   const saltos = new Map();                // correcções a desfazer suavemente
-  let mov = {quadros: [], destinos: {}}, instante = 0, directo = true, tocar = false, linha = null, escolhido = null;
+  let mov = {quadros: [], destinos: {}}, instante = 0, directo = true, tocar = false, linha = null, escolhido = null, filtro = null;
 
   // ---- dados
   async function carregarDia() {
@@ -113,7 +113,7 @@ const Mapa = (() => {
       (b[6] ? `<p>Próxima paragem: ${esc(App.rede.paragens[b[6]]?.[0])}</p>` : "") + `<p>Autocarro n.º ${esc(b[0])}</p>`;
   };
   function pintar() {
-    const todos = autocarrosEm(instante), lista = (todos ?? []).filter(b => !linha || b[1] === linha);
+    const todos = autocarrosEm(instante), lista = (todos ?? []).filter(b => filtro ? filtro.has(b[1]) : !linha || b[1] === linha);
     const vivos = new Set();
     for (const b of lista) {
       vivos.add(b[0]);
@@ -234,5 +234,13 @@ const Mapa = (() => {
     for (const l of App.rede.linhas) for (const p of l.percursos) if (p.principal)
       L.polyline(p.pontos, {color: "#6d93ab", weight: 1.5, opacity: .45, interactive: false}).addTo(camadaRede);
   }
-  return {carregarDia, actualizar, redimensionar, listarLinhas, desenharRede};
+  // Limita os autocarros a um conjunto de linhas (null = todos).
+  const filtrar = linhas => { filtro = linhas && new Set(linhas); pintar(); };
+  const largarLinha = () => { if (linha) escolherLinha(linha); };
+  // Atraso actual de uma viagem, se estiver a circular agora.
+  const emDirecto = viagem => {
+    const q = App.dia === App.hoje && mov.quadros.at(-1);
+    return q && Date.now() / 1000 + acerto - q[0] < 180 ? q[1].find(b => b[5] === viagem) : null;
+  };
+  return {mapa, irDirecto, filtrar, largarLinha, emDirecto, carregarDia, actualizar, redimensionar, listarLinhas, desenharRede};
 })();

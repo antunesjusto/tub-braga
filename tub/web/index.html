@@ -13,6 +13,7 @@
   <h1>Autocarros de Braga</h1>
   <nav>
     <button data-vista="mapa" aria-pressed="true">Mapa</button>
+    <button data-vista="viagem" aria-pressed="false">Ir de A a B</button>
     <button data-vista="analise" aria-pressed="false">Análise</button>
   </nav>
   <label class="dia">Dia <select id="dia"></select></label>
@@ -21,8 +22,20 @@
 
 <main id="vista-mapa">
   <aside>
+    <form id="painel-viagem" hidden>
+      <p id="v-ajuda"></p>
+      <label for="v-de">Partida</label>
+      <div class="campo"><input id="v-de" list="paragens" autocomplete="off" placeholder="Paragem, ou clica no mapa"><button type="button" id="v-aqui">Estou aqui</button></div>
+      <label for="v-para">Destino</label>
+      <div class="campo"><input id="v-para" list="paragens" autocomplete="off" placeholder="Paragem, ou clica no mapa"><button type="button" id="v-trocar">Trocar</button></div>
+      <div class="campo"><label>Dia <input id="v-dia" type="date" required></label><label>Sair às <input id="v-hora" type="time" required></label></div>
+      <datalist id="paragens"></datalist>
+      <div id="v-resultado" aria-live="polite"></div>
+    </form>
+    <div id="painel-linhas">
     <input id="procurar" type="search" placeholder="Procurar linha ou destino" aria-label="Procurar linha ou destino">
     <ul id="linhas"></ul>
+    </div>
   </aside>
   <div id="mapa"></div>
   <div id="legenda">
@@ -51,6 +64,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="comum.js"></script>
 <script src="mapa.js"></script>
+<script src="viagem.js"></script>
 <script src="analise.js"></script>
 </body>
 </html>

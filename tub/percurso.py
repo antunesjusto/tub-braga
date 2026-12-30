@@ -57,6 +57,22 @@ class Percursos:
         self._viagens[viagem] = r
         return r
 
+    def traco(self, viagem, seq1, seq2):
+        """Pontos do percurso entre duas paragens de uma viagem (linha recta entre paragens, se faltar)."""
+        v, plano, meio = self._viagem(viagem), self.h.passagens.get(viagem, {}), None
+        if v and seq1 in plano and seq2 in plano:
+            forma, dist, paragens = v
+            s1, s2 = paragens.get(seq1), paragens.get(seq2)
+            if s1 is None or s2 is None:  # procura em todo o percurso
+                s1, d1 = _projetar(forma, dist, self.h.paragens[plano[seq1][0]][1:], 0, dist[-1])
+                s2, d2 = _projetar(forma, dist, self.h.paragens[plano[seq2][0]][1:], s1, dist[-1])
+                if s2 is None or max(d1, d2) > DESVIO_MAX_M:
+                    s1 = None
+            if s1 is not None:
+                meio = [list(p) for p in forma[bisect_right(dist, s1):bisect_left(dist, s2)]]
+        pontos = [list(self.h.paragens[p][1:]) for s, (p, _) in plano.items() if seq1 <= s <= seq2]
+        return pontos if meio is None or not pontos else [pontos[0], *meio, pontos[-1]]
+
     def avanco(self, viagem, lat, lon, seq, velocidade):
         """Posição estimada nos próximos segundos, a avançar pelo percurso: [[segundos, lat, lon], ...].
 

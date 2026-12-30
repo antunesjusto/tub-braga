@@ -33,8 +33,13 @@ const App = {dia: null, hoje: null, rede: null, linhas: {}};
 
 function mudarVista(v) {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.vista === v));
-  $("#vista-mapa").hidden = v !== "mapa";
+  $("#vista-mapa").hidden = v === "analise";
+  $("#vista-mapa").classList.toggle("viagem", v === "viagem");
+  $("#painel-linhas").hidden = v !== "mapa";
+  $("#painel-viagem").hidden = v !== "viagem";
+  $(".dia").hidden = v === "viagem";
+  Viagem.activar(v === "viagem");
   $("#vista-analise").hidden = v !== "analise";
-  if (v === "mapa") Mapa.redimensionar(); else Analise.abrir();
+  if (v === "analise") Analise.abrir(); else Mapa.redimensionar();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => mudarVista(b.dataset.vista));
