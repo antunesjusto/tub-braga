@@ -79,7 +79,10 @@ jobs:
         with:
           pattern: parte-*
           path: partes
-      - run: python -m tub juntar partes/*/tub.sqlite
+      - name: Juntar as partes
+        run: |
+          shopt -s globstar     # com uma só parte, o ficheiro vem sem subpasta
+          python -m tub juntar partes/**/tub.sqlite
       - uses: actions/upload-artifact@v7
         with:
           name: gravacao-completa
