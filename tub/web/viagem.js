@@ -67,6 +67,7 @@ const Viagem = (() => {
     }
     s += "</div>";
     if (d.feriado) s += `<p class="aviso">Este dia é feriado, mas o horário publicado pelos TUB não o tem em conta. Confirma com os TUB antes de ires.</p>`;
+    if (d.vespera) s += `<p class="aviso">Neste dia pode haver bem menos autocarros do que no horário publicado. Em 31/12/2026 deixaram de aparecer por volta das 19h. Confirma com os TUB antes de ires.</p>`;
     if (d.viagens.length) {
       const {t, lista} = pedidas();
       s += `<h3>Sair a partir das ${$("#v-hora").value}</h3>`;

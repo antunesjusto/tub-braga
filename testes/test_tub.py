@@ -1,13 +1,17 @@
+import io
 import socket
 import sqlite3
 import tempfile
 import unittest
+import zipfile
 from collections import defaultdict
 from pathlib import Path
+from unittest import mock
 
 from google.transit import gtfs_realtime_pb2
 
 from tub import analise, ligacoes, recolha, servidor
+from tub import horario as modulo_horario
 from tub.horario import Horario, inicio_servico
 from tub.percurso import HORIZONTE_S, Percursos
 
@@ -170,6 +174,18 @@ class Testes(unittest.TestCase):
         for d in ("20270101", "20270326", "20270328", "20270527", "20270624", "20261225"):
             self.assertTrue(ligacoes.feriado(d), d)
         self.assertFalse(ligacoes.feriado("20261230"))
+
+    def test_horario_invalido_e_repetido(self):
+        bom = io.BytesIO()
+        with zipfile.ZipFile(bom, "w") as z:
+            z.writestr("trips.txt", "x")
+        with tempfile.TemporaryDirectory() as pasta, \
+                mock.patch.object(modulo_horario, "GTFS_ZIP", Path(pasta) / "h.zip"), \
+                mock.patch.object(modulo_horario.time, "sleep") as dormir, \
+                mock.patch.object(modulo_horario, "ir_buscar", side_effect=[b"<html>", b"<html>", bom.getvalue()]):
+            self.assertTrue(modulo_horario.atualizar_zip())
+            self.assertTrue(modulo_horario.GTFS_ZIP.exists())
+            self.assertEqual(dormir.call_count, 2)
 
 
 if __name__ == "__main__":

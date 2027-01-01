@@ -34,14 +34,19 @@ def atualizar_zip(max_idade_h=24):
     """Descarrega o GTFS se faltar ou estiver velho. Sem rede, usa a cópia existente."""
     if GTFS_ZIP.exists() and time.time() - GTFS_ZIP.stat().st_mtime < max_idade_h * 3600:
         return False
-    try:
-        conteudo = ir_buscar(URL_GTFS, 90)
-        zipfile.ZipFile(io.BytesIO(conteudo)).getinfo("trips.txt")
-    except Exception as erro:
-        if not GTFS_ZIP.exists():
-            raise
-        log.warning("GTFS não atualizado (%s); continuo com a cópia local", erro)
-        return False
+    for espera in (15, 60, 180, 300, None):
+        try:
+            conteudo = ir_buscar(URL_GTFS, 90)
+            zipfile.ZipFile(io.BytesIO(conteudo)).getinfo("trips.txt")
+            break
+        except Exception as erro:  # o servidor às vezes devolve outra coisa durante alguns minutos
+            if GTFS_ZIP.exists():
+                log.warning("GTFS não atualizado (%s); continuo com a cópia local", erro)
+                return False
+            if espera is None:
+                raise
+            log.warning("Horário indisponível (%s); nova tentativa daqui a %d s", erro, espera)
+            time.sleep(espera)
     GTFS_ZIP.parent.mkdir(parents=True, exist_ok=True)
     temp = GTFS_ZIP.with_suffix(".tmp")
     temp.write_bytes(conteudo)

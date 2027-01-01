@@ -56,7 +56,8 @@ linha recta. O veredicto olha para o habitual entre as 7h e as 20h:
 | Duração | 35 min | 60 min | mais |
 
 "Fácil" admite um critério aceitável; "difícil" tem pelo menos um mau. O tempo a pé é estimado, sem contar com
-subidas. Os feriados não estão actualizados no horário dos TUB.
+subidas. Os feriados não estão actualizados no horário dos TUB, e nas vésperas de Natal e Ano Novo
+pode haver bem menos autocarros do que o publicado (em 31/12/2026 deixaram de aparecer por volta das 19h).
 
 **Análise**: autocarros em circulação por hora (registados e previstos), pontualidade por hora e por linha,
 duração real e prevista, gráfico hora × paragem de cada viagem e troços onde se perde mais tempo.

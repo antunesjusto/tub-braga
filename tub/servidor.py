@@ -98,7 +98,7 @@ def ponto(texto):
 def ligacao(rede_dia, dia, de, para):
     viagens = rede_dia.viagens(de, para)
     r = ligacoes.avaliar(viagens, ligacoes.metros(de, para))
-    return {**r, "dia": dia, "base": inicio_servico(dia), "feriado": ligacoes.feriado(dia), "viagens": viagens,
+    return {**r, "dia": dia, "base": inicio_servico(dia), "feriado": ligacoes.feriado(dia), "vespera": dia[4:] in ("1224", "1231"), "viagens": viagens,
             "sem_paragem": [n for n, p in (("partida", de), ("destino", para)) if not rede_dia.perto(p)]}
 
 
